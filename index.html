@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>影食記</title>
+  <meta name="description" content="影相記錄每餐，AI 自動估算卡路里同營養">
+  <meta name="theme-color" content="#f7f5ef">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="影食記">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app">
+    <main id="views">
+      <section id="view-today" class="view" aria-label="今日"></section>
+      <section id="view-stats" class="view" aria-label="統計" hidden></section>
+      <section id="view-settings" class="view" aria-label="設定" hidden></section>
+    </main>
+
+    <button id="fab" type="button" aria-label="影相記錄">
+      <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 8.6A2.6 2.6 0 0 1 5.6 6h1.5l1.2-2h7.4l1.2 2h1.5A2.6 2.6 0 0 1 21 8.6v8.8a2.6 2.6 0 0 1-2.6 2.6H5.6A2.6 2.6 0 0 1 3 17.4z"/>
+        <circle cx="12" cy="13" r="3.5"/>
+      </svg>
+    </button>
+
+    <nav id="tabbar" aria-label="主導覽">
+      <div class="tabbar-inner">
+        <button class="tab active" data-tab="today" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5"/>
+            <circle cx="12" cy="12" r="4"/>
+          </svg>
+          <span>今日</span>
+        </button>
+        <button class="tab" data-tab="stats" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>
+          </svg>
+          <span>統計</span>
+        </button>
+        <button class="tab" data-tab="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/>
+            <circle cx="15" cy="7" r="2.2"/>
+            <circle cx="9" cy="17" r="2.2"/>
+          </svg>
+          <span>設定</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="sheet-root"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <input type="file" id="file-camera" accept="image/*" capture="environment" hidden>
+  <input type="file" id="file-library" accept="image/*" hidden>
+  <input type="file" id="file-import" accept="application/json,.json" hidden>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
