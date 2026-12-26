@@ -1,10 +1,10 @@
 # 影食記
 
-個人用嘅飲食記錄 PWA：每餐影相 → Gemini 自動辨識食物、估算份量同營養 → 你確認/微調 → 日／月熱量同營養統計。
+個人用嘅飲食記錄 PWA：每餐影相 → AI 自動辨識食物、估算份量同營養 → 你確認/微調 → 日／月熱量同營養統計。
 
 - **純前端**：冇後端、冇資料庫伺服器、冇 build step。
 - **資料只留喺部手機**：餐點記錄、相片、食物快取全部存喺瀏覽器 IndexedDB；API key 存喺 localStorage。
-- **AI**：瀏覽器直接呼叫 Google Gemini API（Interactions API，結構化 JSON 輸出）。
+- **AI**：瀏覽器直接呼叫 OpenAI 兼容嘅 chat completions API（預設 OpenRouter；亦可揀阿里雲百煉 Qwen 或者自訂網址）。
 - **介面**：手機優先（iPhone），PWA 可「加入主畫面」。
 
 ## 功能
@@ -13,7 +13,7 @@
 - 確認畫面可改克數、改食物名、展開改每 100g 營養、刪除／新增項目
 - 今日總計（熱量目標進度、蛋白質／碳水／脂肪）
 - 統計頁：月曆熱力圖 + 每日熱量棒形圖 + 平均／達標日數；撳日期睇當日明細
-- 設定頁：Gemini API key（有「測試連線」）、model、每日目標
+- 設定頁：AI 供應商、API key（有「測試連線」）、model、每日目標
 - 備份：匯出／匯入 JSON（含相片、記錄、食物快取、目標）
 - 食物營養快取：同一食物下次自動沿用你確認過嘅數值
 
@@ -24,7 +24,7 @@ index.html              版面外殼
 styles.css              樣式（支援深色模式）
 app.js                  介面邏輯、流程
 db.js                   IndexedDB 儲存層
-gemini.js               Gemini API 呼叫、prompt、JSON schema
+ai.js                   AI API 呼叫、prompt、供應商清單
 charts.js               SVG 棒形圖
 sw.js                   Service Worker（app shell 離線快取）
 manifest.webmanifest    PWA manifest
@@ -53,17 +53,21 @@ icons/                  app icons
 3. 之後由主畫面 icon 開，就係全螢幕 App 樣。
 4. 記住：資料只存在呢部手機；換機／刪 App 前要先「設定 → 匯出備份」。
 
-## 申請 Gemini API key
+## 申請 API key（OpenRouter，香港可用）
 
-1. 去 <https://aistudio.google.com/api-keys>（Google AI Studio，免費）。
-2. 建立 API key，copy。
-3. 喺 app「設定」頁貼上，撳「測試連線」確認。
-4. 預設 model：`gemini-3.5-flash-lite`（每個 model 名可以喺設定改；清單有幾個選項）。
+1. 去 <https://openrouter.ai> 註冊，再去 <https://openrouter.ai/settings/keys> 建立 API key，copy。
+2. 喺 app「設定」頁：供應商揀 **OpenRouter**，貼上 key，撳「測試連線」，再撳「儲存設定」。
+3. 預設 model：`google/gemma-4-31b-it:free`（免費）。Model 清單有其他選項，亦可以自己打任何支援圖片輸入嘅 model 名。
 
 ### 費用
 
-- 免費層已經夠個人用（一日幾張相，遠低於每分鐘／每日上限）。
-- 免費層嘅資料可能會被 Google 用嚟改善模型；介意嘅話喺同一個 Google Cloud project 開 billing 就係付費層（成本極低，通常每月幾蚊內）。
+- 名字以 `:free` 結尾嘅 model 免費，但有每日次數上限，繁忙時可能要重試；免費 model 嘅資料可能會被供應商用嚟改善模型。
+- 想穩定啲可以喺 OpenRouter 增值少量金額，改用平價 model（例如 `qwen/qwen3.7-flash`），每張相成本極低。
+
+### 其他供應商
+
+- **阿里雲百煉 Qwen（國際版）**：設定頁揀呢個供應商，model 用 `qwen-vl-plus` 或 `qwen-vl-max`。
+- **自訂**：任何 OpenAI 兼容服務，填 API 網址（以 `/v1` 結尾）、key、model。服務要容許瀏覽器直接呼叫（CORS）。
 
 ## 備份
 

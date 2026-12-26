@@ -1,7 +1,7 @@
-// 影食記 — app 主邏輯（純前端 PWA：IndexedDB 儲存 + 瀏覽器直接呼叫 Gemini）
+// 影食記 — app 主邏輯（純前端 PWA：IndexedDB 儲存 + 瀏覽器直接呼叫 AI API）
 
 import * as db from './db.js';
-import { analyzeFoodImage, testConnection, MODEL_PRESETS } from './gemini.js';
+import { analyzeFoodImage, testConnection, PROVIDERS, getProvider } from './ai.js';
 import { barChartSVG } from './charts.js';
 
 /* ================= helpers ================= */
@@ -27,8 +27,10 @@ const ICONS = {
 
 const SETTINGS_KEY = 'foodjournal.settings.v1';
 const DEFAULT_SETTINGS = {
+  provider: 'openrouter',
+  baseUrl: 'https://openrouter.ai/api/v1',
   apiKey: '',
-  model: 'gemini-3.5-flash-lite',
+  model: 'google/gemma-4-31b-it:free',
   goalKcal: 2000,
   goalProtein: 100,
   goalCarbs: 250,
@@ -37,7 +39,9 @@ const DEFAULT_SETTINGS = {
 
 function loadSettings() {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    if (!saved.provider) delete saved.model; // 舊版（Gemini）設定
+    return { ...DEFAULT_SETTINGS, ...saved };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -194,7 +198,7 @@ async function prepareImage(file) {
     const blob = await compressImage(file, 900, 0.78);
     return { blob, base64: await blobToBase64(blob), mimeType: 'image/jpeg' };
   } catch {
-    // 壓縮唔到（例如 HEIC）：原圖送俾 Gemini
+    // 壓縮唔到（例如 HEIC）：原圖送俾 AI
     const type = file.type || 'image/jpeg';
     return { blob: file, base64: await blobToBase64(file), mimeType: type };
   }
@@ -372,9 +376,9 @@ async function renderToday() {
 
 function openNeedKeySheet() {
   const sheet = openSheet(`
-    <div class="sheet-head"><span class="head-spacer"></span><div class="sheet-title">需要 Gemini API key</div><button class="btn-link" data-close>取消</button></div>
+    <div class="sheet-head"><span class="head-spacer"></span><div class="sheet-title">需要 API key</div><button class="btn-link" data-close>取消</button></div>
     <div class="sheet-scroll">
-      <p class="muted">去「設定」貼上免費嘅 Google AI Studio API key，就可以開始影相分析。</p>
+      <p class="muted">去「設定」貼上 API key（例如 OpenRouter），就可以開始影相分析。</p>
       <div class="stack">
         <button class="btn btn-primary block" id="go-settings" type="button">去設定</button>
       </div>
@@ -403,7 +407,7 @@ function openCaptureSheet() {
         <button class="btn btn-primary big" id="cap-camera" type="button">${ICONS.camera} 影相</button>
         <button class="btn btn-soft big" id="cap-library" type="button">由相簿揀</button>
       </div>
-      <p class="muted small center" style="margin-top:16px">相片會傳送俾 Gemini 分析，並只儲存喺呢部手機。</p>
+      <p class="muted small center" style="margin-top:16px">相片會傳送俾 AI 供應商分析，並只儲存喺呢部手機。</p>
     </div>
   `);
   const { body, close } = sheet;
@@ -440,7 +444,7 @@ async function startAnalyzing({ file, mealType, note }) {
       <div class="photo-preview"><img src="${previewUrl}" alt="食物相片"></div>
       <div class="analyze-status">
         <div class="spinner"></div>
-        <p class="muted">Gemini 正在辨識食物同估算份量…</p>
+        <p class="muted">AI 正在辨識食物同估算份量…</p>
       </div>
     </div>
   `, {
@@ -452,6 +456,7 @@ async function startAnalyzing({ file, mealType, note }) {
     const prepared = await prepareImage(file);
     if (cancelled) return;
     const result = await analyzeFoodImage({
+      baseUrl: settings.baseUrl,
       apiKey: settings.apiKey,
       model: settings.model,
       base64: prepared.base64,
@@ -880,19 +885,25 @@ function renderSettings() {
     <header class="page-head"><div><div class="date-line">本機資料 · 唔會上傳</div><h1 class="h1">設定</h1></div></header>
 
     <section class="card form-card">
-      <h2 class="card-title">Gemini AI</h2>
+      <h2 class="card-title">AI 分析</h2>
+      <label class="field"><span>供應商</span>
+        <select class="input" id="set-provider">${PROVIDERS.map((p) => `<option value="${esc(p.id)}"${p.id === settings.provider ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
+      </label>
+      <label class="field" id="field-base"${settings.provider === 'custom' ? '' : ' hidden'}><span>API 網址</span>
+        <input class="input" id="set-base" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/v1" value="${esc(settings.baseUrl)}">
+      </label>
       <label class="field"><span>API Key</span>
-        <input class="input" id="set-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 Google AI Studio API key" value="${esc(settings.apiKey)}">
+        <input class="input" id="set-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 API key" value="${esc(settings.apiKey)}">
       </label>
       <label class="field"><span>Model</span>
         <input class="input" id="set-model" list="model-presets" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(settings.model)}">
-        <datalist id="model-presets">${MODEL_PRESETS.map((m) => `<option value="${esc(m)}"></option>`).join('')}</datalist>
+        <datalist id="model-presets"></datalist>
       </label>
       <div class="row">
         <button class="btn btn-soft" id="btn-test" type="button">測試連線</button>
         <span class="small muted" id="test-result"></span>
       </div>
-      <p class="muted small">免費去 <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">Google AI Studio</a> 申請 API key。Key 只會儲存喺呢部手機。</p>
+      <p class="muted small"><span id="key-hint"></span>Key 只會儲存喺呢部手機。</p>
     </section>
 
     <section class="card form-card">
@@ -925,17 +936,44 @@ function renderSettings() {
     <p class="muted small center">影食記 · 個人版 v1.0 · 資料只儲存喺你部手機</p>
   `;
 
+  const providerSel = $('#set-provider', root);
+  const baseInput = $('#set-base', root);
+  const modelInput = $('#set-model', root);
+  const applyProvider = (resetFields) => {
+    const p = getProvider(providerSel.value);
+    $('#field-base', root).hidden = p.id !== 'custom';
+    $('#model-presets', root).innerHTML = p.models.map((m) => `<option value="${esc(m)}"></option>`).join('');
+    $('#key-hint', root).innerHTML = p.keyUrl
+      ? `去 <a href="${esc(p.keyUrl)}" target="_blank" rel="noopener">${esc(p.label)}</a> 申請 API key。`
+      : '填入任何 OpenAI 兼容服務嘅網址（以 /v1 結尾）、key 同支援圖片嘅 model。';
+    if (resetFields) {
+      baseInput.value = p.baseUrl;
+      modelInput.value = p.defaultModel;
+    }
+  };
+  applyProvider(false);
+  providerSel.onchange = () => applyProvider(true);
+  const readAI = () => {
+    const p = getProvider(providerSel.value);
+    return {
+      provider: p.id,
+      baseUrl: p.id === 'custom' ? baseInput.value.trim() : p.baseUrl,
+      apiKey: $('#set-key', root).value.trim(),
+      model: modelInput.value.trim(),
+    };
+  };
+
   const testBtn = $('#btn-test', root);
   testBtn.onclick = async () => {
-    const apiKey = $('#set-key', root).value.trim();
-    const model = $('#set-model', root).value.trim() || settings.model;
+    const { baseUrl, apiKey, model } = readAI();
     const out = $('#test-result', root);
     if (!apiKey) { out.textContent = '請先貼上 API key'; out.className = 'small err-text'; return; }
+    if (!baseUrl || !model) { out.textContent = '請填 API 網址同 model'; out.className = 'small err-text'; return; }
     testBtn.disabled = true;
     out.textContent = '測試中…';
     out.className = 'small muted';
     try {
-      await testConnection({ apiKey, model });
+      await testConnection({ baseUrl, apiKey, model });
       out.textContent = '連線成功';
       out.className = 'small ok-text';
     } catch (err) {
@@ -947,8 +985,9 @@ function renderSettings() {
   };
 
   $('#btn-save-settings', root).onclick = () => {
-    const apiKey = $('#set-key', root).value.trim();
-    const model = $('#set-model', root).value.trim() || DEFAULT_SETTINGS.model;
+    const ai = readAI();
+    if (!/^https:\/\//.test(ai.baseUrl)) { toast('API 網址要以 https:// 開頭'); return; }
+    if (!ai.model) { toast('請填 model'); return; }
     const kcal = Number($('#set-kcal', root).value);
     if (!Number.isFinite(kcal) || kcal < 500 || kcal > 10000) { toast('熱量目標請輸入 500–10000'); return; }
     const parseMacro = (v, def) => {
@@ -956,8 +995,7 @@ function renderSettings() {
       return Number.isFinite(n) && n >= 0 && n <= 1000 ? Math.round(n) : def;
     };
     saveSettings({
-      apiKey,
-      model,
+      ...ai,
       goalKcal: Math.round(kcal),
       goalProtein: parseMacro($('#set-p', root).value, settings.goalProtein),
       goalCarbs: parseMacro($('#set-c', root).value, settings.goalCarbs),
@@ -1008,6 +1046,8 @@ async function exportBackup() {
         goalProtein: settings.goalProtein,
         goalCarbs: settings.goalCarbs,
         goalFat: settings.goalFat,
+        provider: settings.provider,
+        baseUrl: settings.baseUrl,
         model: settings.model,
       },
       meals: out,
@@ -1068,7 +1108,6 @@ async function importBackup(file) {
         goalProtein: Number.isFinite(Number(data.settings.goalProtein)) ? Number(data.settings.goalProtein) : settings.goalProtein,
         goalCarbs: Number.isFinite(Number(data.settings.goalCarbs)) ? Number(data.settings.goalCarbs) : settings.goalCarbs,
         goalFat: Number.isFinite(Number(data.settings.goalFat)) ? Number(data.settings.goalFat) : settings.goalFat,
-        model: data.settings.model || settings.model,
       });
     }
     toast(`已匯入 ${data.meals.length} 餐`);

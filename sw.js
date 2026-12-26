@@ -1,13 +1,13 @@
-// 影食記 — Service Worker（app shell 離線快取；唔會碰 Gemini API 請求）
+// 影食記 — Service Worker（app shell 離線快取；唔會碰 AI API 請求）
 
-const CACHE = 'foodjournal-v1';
+const CACHE = 'foodjournal-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './db.js',
-  './gemini.js',
+  './ai.js',
   './charts.js',
   './manifest.webmanifest',
   './icons/icon-180.png',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // Gemini API 等外部請求唔攔截
+  if (url.origin !== self.location.origin) return; // AI API 等外部請求唔攔截
 
   if (req.mode === 'navigate') {
     event.respondWith(
