@@ -6,12 +6,10 @@ export const PROVIDERS = [
     label: 'OpenRouter',
     baseUrl: 'https://openrouter.ai/api/v1',
     keyUrl: 'https://openrouter.ai/settings/keys',
-    defaultModel: 'google/gemma-4-31b-it:free',
+    defaultModel: 'openrouter/free',
     models: [
-      'google/gemma-4-31b-it:free',
-      'google/gemma-4-26b-a4b-it:free',
-      'nvidia/nemotron-3.5-super-vl:free',
       'openrouter/free',
+      'nvidia/nemotron-3.5-super-vl:free',
       'qwen/qwen3.7-flash',
       'qwen/qwen4-35b-a3b',
     ],
@@ -79,6 +77,7 @@ function friendlyError(status, message) {
   if (status === 404) return '搵唔到呢個 model 或者網址唔啱，請去「設定」檢查。' + (m ? '（' + m.slice(0, 120) + '）' : '');
   if (status === 429) return '請求太頻密或者免費額度用完，請遲啲再試，或者去「設定」轉另一個 model。';
   if (status >= 500) return 'AI 伺服器暫時出錯，請再試一次。';
+  if (/location is not supported/i.test(m)) return '呢個 model 嘅供應商唔支援你所在地區，請去「設定」將 Model 改做 openrouter/free 或者其他 model。';
   if (status === 400) return '請求有問題：' + m.slice(0, 180);
   return m ? m.slice(0, 220) : `請求失敗（HTTP ${status}）`;
 }

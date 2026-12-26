@@ -30,7 +30,7 @@ const DEFAULT_SETTINGS = {
   provider: 'openrouter',
   baseUrl: 'https://openrouter.ai/api/v1',
   apiKey: '',
-  model: 'google/gemma-4-31b-it:free',
+  model: 'openrouter/free',
   goalKcal: 2000,
   goalProtein: 100,
   goalCarbs: 250,
@@ -41,6 +41,7 @@ function loadSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
     if (!saved.provider) delete saved.model; // 舊版（Gemini）設定
+    if (/^google\/gemma-.*:free$/.test(saved.model || '')) delete saved.model; // 香港用唔到
     return { ...DEFAULT_SETTINGS, ...saved };
   } catch {
     return { ...DEFAULT_SETTINGS };

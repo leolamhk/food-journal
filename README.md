@@ -57,7 +57,7 @@ icons/                  app icons
 
 1. 去 <https://openrouter.ai> 註冊，再去 <https://openrouter.ai/settings/keys> 建立 API key，copy。
 2. 喺 app「設定」頁：供應商揀 **OpenRouter**，貼上 key，撳「測試連線」，再撳「儲存設定」。
-3. 預設 model：`google/gemma-4-31b-it:free`（免費）。Model 清單有其他選項，亦可以自己打任何支援圖片輸入嘅 model 名。
+3. 預設 model：`openrouter/free`（自動揀一個可用嘅免費 model）。留意 `google/gemma-…:free` 由 Google AI Studio 提供，香港用唔到。Model 清單有其他選項，亦可以自己打任何支援圖片輸入嘅 model 名。
 
 ### 費用
 
