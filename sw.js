@@ -1,6 +1,6 @@
 // 影食記 — Service Worker（app shell 離線快取；唔會碰 AI API 請求）
 
-const CACHE = 'foodjournal-v2';
+const CACHE = 'foodjournal-v3';
 const ASSETS = [
   './',
   './index.html',

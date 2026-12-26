@@ -108,7 +108,12 @@ async function postChat({ baseUrl, apiKey, body, signal }) {
   // 有啲供應商會用 HTTP 200 包住錯誤
   const errObj = data && data.error;
   if (!res.ok || errObj) {
-    const msg = errObj ? (errObj.message || JSON.stringify(errObj)) : raw;
+    let msg = errObj ? (errObj.message || JSON.stringify(errObj)) : raw;
+    const meta = errObj && errObj.metadata;
+    if (meta) {
+      const detail = typeof meta.raw === 'string' ? meta.raw : (meta.raw ? JSON.stringify(meta.raw) : '');
+      msg += (meta.provider_name ? ` [${meta.provider_name}]` : '') + (detail ? ' ' + detail : '');
+    }
     const status = res.ok ? Number(errObj.code) || 0 : res.status;
     const e = new Error(friendlyError(status, msg));
     e.status = status;
